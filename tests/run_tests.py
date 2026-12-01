@@ -841,6 +841,34 @@ def t_sftp_ciphers():
         assert f"cipher {c}," in log_since(pos), c
 
 
+def t_sftp_old_server_ciphers():
+    # without CIPHERS= a fast AES moves AES-GCM to the front of the offer;
+    # every other cipher must still be offered: a server with only
+    # aes128-cbc (old Dropbear, routers) must still connect
+    subprocess.run(["docker", "rm", "-f", "sftph-cbc"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    keys = os.path.join(ROOT, "testserver", "keys")
+    subprocess.run(["docker", "run", "-d", "--name", "sftph-cbc", "-p", "2225:22",
+                    "-v", f"{keys}/ssh_host_ed25519_key:/etc/ssh/ssh_host_ed25519_key:ro",
+                    "-v", f"{keys}/ssh_host_rsa_key:/etc/ssh/ssh_host_rsa_key:ro",
+                    "-v", f"{keys}/ssh_host_ed25519_key.pub:/etc/ssh/ssh_host_ed25519_key.pub:ro",
+                    "-v", f"{keys}/ssh_host_rsa_key.pub:/etc/ssh/ssh_host_rsa_key.pub:ro",
+                    "-v", f"{DATA['CAP']}:/srv/data",
+                    "sftph-cap", "/usr/sbin/sshd", "-D", "-e", "-o", "Ciphers=aes128-cbc"],
+                   check=True, stdout=subprocess.DEVNULL)
+    try:
+        time.sleep(2)
+        write_sites(extra=CAP_SITE.replace('name="Cap"', 'name="Cbc"').replace("2224", "2225"))
+        data = random.Random(55).randbytes(300001)
+        pos = log_pos()
+        with Mount():
+            d = os.path.join(MNT, "Cbc")
+            write(os.path.join(d, "cbc.bin"), data)
+            assert read(os.path.join(d, "cbc.bin")) == data
+        assert "cipher aes128-cbc," in log_since(pos), log_since(pos)[-400:]
+    finally:
+        subprocess.run(["docker", "rm", "-f", "sftph-cbc"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
 def t_sftp_short_reads():
     # a server that gives at most CAP bytes per read reply: with 255 KB read
     # requests and read-ahead, libssh2 1.11.1 failed with "Read Packet At
@@ -929,7 +957,7 @@ def main():
             except Exception as e:
                 print(f"FAIL {t.__name__}: {e!r}")
                 failed += 1
-    for t in [t_password_requester, t_hostkey, t_offline, t_readonly, t_sftp_ciphers,
+    for t in [t_password_requester, t_hostkey, t_offline, t_readonly, t_sftp_ciphers, t_sftp_old_server_ciphers,
               t_sftp_short_reads] + ZITA_TESTS + OTP_TESTS:
         if only and only not in t.__name__:
             continue

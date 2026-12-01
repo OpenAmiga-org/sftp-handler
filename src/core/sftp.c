@@ -21,8 +21,36 @@
  * steered to AES-GCM. Measured once: AES-256-GCM over 1 MB through AmiSSL,
  * fast when it takes under 5 ms (200 MB/s; a G3 without help needs ~55 ms).
  */
-#define FAST_AES_CIPHERS "aes256-gcm@openssh.com,aes128-gcm@openssh.com,chacha20-poly1305@openssh.com," \
-	"aes256-ctr,aes192-ctr,aes128-ctr"
+/* libssh2's own cipher list in its order, with AES-GCM moved to the front:
+   every cipher stays offered, so no server loses a common one */
+static int prefer_gcm(LIBSSH2_SESSION *ss)
+{
+	static const char *gcm[] = { "aes256-gcm@openssh.com", "aes128-gcm@openssh.com" };
+	const char **algs = NULL;
+	char list[1024];
+	size_t len = 0;
+	int n, i, k, rc = -1;
+
+	n = libssh2_session_supported_algs(ss, LIBSSH2_METHOD_CRYPT_CS, &algs);
+	if (n <= 0)
+		return -1;
+	list[0] = '\0';
+	for (k = 0; k < 2; k++)
+		for (i = 0; i < n; i++)
+			if (!strcmp(algs[i], gcm[k]))
+				len += (size_t)snprintf(list + len, sizeof(list) - len, "%s%s", len ? "," : "", algs[i]);
+	if (len > 0) { /* this libssh2 has AES-GCM: the rest after it */
+		for (i = 0; i < n && len < sizeof(list); i++)
+			if (strcmp(algs[i], gcm[0]) && strcmp(algs[i], gcm[1]))
+				len += (size_t)snprintf(list + len, sizeof(list) - len, ",%s", algs[i]);
+		if (len < sizeof(list) &&
+		    libssh2_session_method_pref(ss, LIBSSH2_METHOD_CRYPT_CS, list) == 0 &&
+		    libssh2_session_method_pref(ss, LIBSSH2_METHOD_CRYPT_SC, list) == 0)
+			rc = 0;
+	}
+	libssh2_free(ss, (void *)algs);
+	return rc;
+}
 static int aes_is_fast(void)
 {
 	static int fast = -1;
@@ -1123,9 +1151,7 @@ int sftp_connect(const site_cfg *site, const char *password, const remote_env *e
 	}
 	libssh2_session_set_blocking(sr->ss, 1);
 	libssh2_session_set_timeout(sr->ss, env->io_timeout_ms);
-	if ((env->ciphers == NULL || env->ciphers[0] == '\0') && aes_is_fast() &&
-	    (libssh2_session_method_pref(sr->ss, LIBSSH2_METHOD_CRYPT_CS, FAST_AES_CIPHERS) != 0 ||
-	     libssh2_session_method_pref(sr->ss, LIBSSH2_METHOD_CRYPT_SC, FAST_AES_CIPHERS) != 0))
+	if ((env->ciphers == NULL || env->ciphers[0] == '\0') && aes_is_fast() && prefer_gcm(sr->ss) != 0)
 		plat_log(LOG_INFO, "sftp: could not prefer AES-GCM\n");
 	if (env->ciphers != NULL && env->ciphers[0] != '\0' &&
 	    (libssh2_session_method_pref(sr->ss, LIBSSH2_METHOD_CRYPT_CS, env->ciphers) != 0 ||
