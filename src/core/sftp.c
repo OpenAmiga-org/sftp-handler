@@ -12,6 +12,45 @@
 
 #include <libssh2.h>
 #include <libssh2_sftp.h>
+#include <openssl/evp.h>
+
+/*
+ * When AES runs fast here (AES instructions, or Celeritas host crypto under
+ * QEMU: AmiSSL hands the work to the host), AES-GCM beats chacha20-poly1305,
+ * which is libssh2's own C code. Without CIPHERS= the server's choice is then
+ * steered to AES-GCM. Measured once: AES-128-CTR over 1 MB through AmiSSL, fast
+ * when it takes under 5 ms (200 MB/s; a G3 without help needs ~30 ms).
+ */
+#define FAST_AES_CIPHERS "aes256-gcm@openssh.com,aes128-gcm@openssh.com,chacha20-poly1305@openssh.com," \
+	"aes256-ctr,aes192-ctr,aes128-ctr"
+static int aes_is_fast(void)
+{
+	static int fast = -1;
+
+	if (fast < 0) {
+		static const unsigned char key[16], iv[16];
+		const size_t n = 1024 * 1024;
+		unsigned char *buf = malloc(n);
+		EVP_CIPHER_CTX *c = EVP_CIPHER_CTX_new();
+		int64_t t0, t1;
+
+		fast = 0;
+		if (buf != NULL && c != NULL && EVP_CipherInit(c, EVP_aes_128_ctr(), key, iv, 1)) {
+			memset(buf, 0, n);
+			EVP_Cipher(c, buf, buf, 4096); /* warm up (AmiSSL's first use) */
+			t0 = plat_ms();
+			EVP_Cipher(c, buf, buf, (unsigned int)n);
+			t1 = plat_ms();
+			fast = t1 - t0 < 5;
+			plat_log(LOG_INFO, "sftp: AES-128-CTR 1 MB in %d ms: %s\n", (int)(t1 - t0),
+			         fast ? "AES-GCM preferred" : "server's choice");
+		}
+		if (c != NULL)
+			EVP_CIPHER_CTX_free(c);
+		free(buf);
+	}
+	return fast;
+}
 
 typedef struct {
 	remote           base;
@@ -1084,6 +1123,10 @@ int sftp_connect(const site_cfg *site, const char *password, const remote_env *e
 	}
 	libssh2_session_set_blocking(sr->ss, 1);
 	libssh2_session_set_timeout(sr->ss, env->io_timeout_ms);
+	if ((env->ciphers == NULL || env->ciphers[0] == '\0') && aes_is_fast() &&
+	    (libssh2_session_method_pref(sr->ss, LIBSSH2_METHOD_CRYPT_CS, FAST_AES_CIPHERS) != 0 ||
+	     libssh2_session_method_pref(sr->ss, LIBSSH2_METHOD_CRYPT_SC, FAST_AES_CIPHERS) != 0))
+		plat_log(LOG_INFO, "sftp: could not prefer AES-GCM\n");
 	if (env->ciphers != NULL && env->ciphers[0] != '\0' &&
 	    (libssh2_session_method_pref(sr->ss, LIBSSH2_METHOD_CRYPT_CS, env->ciphers) != 0 ||
 	     libssh2_session_method_pref(sr->ss, LIBSSH2_METHOD_CRYPT_SC, env->ciphers) != 0)) {

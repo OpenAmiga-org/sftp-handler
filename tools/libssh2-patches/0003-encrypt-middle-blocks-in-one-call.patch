@@ -1,0 +1,35 @@
+--- a/src/transport.c
++++ b/src/transport.c
+@@ -1235,13 +1235,30 @@
+                  short packet with the previous one since AES-GCM crypt()
+                  assumes that the entire MAC is available in that packet so it
+                  can set that to the authentication tag. */
+-                if(!CRYPT_FLAG_L(session, INTEGRATED_MAC))
+-                    if(i > packet_length - 2*bsize) {
++                if(!CRYPT_FLAG_L(session, INTEGRATED_MAC) &&
++                   i > packet_length - 2*bsize) {
+                         /* increase the final block size */
+                         bsize = packet_length - i;
+                         /* advance the loop counter by the extra amount */
+                         i += bsize - session->local.crypt->blocksize;
+                     }
++#ifdef LIBSSH2_CIPHER_CRYPT_MULTI
++                /* Encrypt all whole middle blocks in one call instead of
++                   one call per block, leaving what the code above must
++                   still see as the end of the packet (the last two blocks;
++                   with an integrated MAC the crypt() call below does it). */
++                else if(firstlast == MIDDLE_BLOCK) {
++                    size_t bs = session->local.crypt->blocksize;
++                    size_t limit = CRYPT_FLAG_L(session, INTEGRATED_MAC) ?
++                        packet_length :
++                        (packet_length >= 2*bs ? packet_length - 2*bs : 0);
++
++                    if(limit > i && (limit - i) / bs * bs > bs) {
++                        bsize = (limit - i) / bs * bs;
++                        i += bsize - bs;
++                    }
++                }
++#endif
+                 _libssh2_debug((session, LIBSSH2_TRACE_SOCKET,
+                                 "crypting bytes %lu-%lu", (unsigned long)i,
+                                 (unsigned long)(i + bsize - 1)));
