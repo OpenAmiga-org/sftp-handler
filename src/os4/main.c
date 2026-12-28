@@ -67,9 +67,9 @@ struct sfh_start {
 /* clib4's _start; renamed to clib4_crt_start after linking (tools/os4.mk) */
 extern int _start(STRPTR args, int32 arglen, struct Library *sysbase);
 
-/* the clib4.library the program was built against */
+/* the clib4.library the program is built against (tools/os4_clib4.sh) */
 #define CLIB4_VERSION  2
-#define CLIB4_REVISION 5
+#define CLIB4_REVISION 6
 
 /* clib4's startup code ends the program when clib4.library is too old,
  * and DOS would then wait for the handler's answer for ever (every access
@@ -97,7 +97,8 @@ static int clib4_ok(struct ExecIFace *iexec, struct DosPacket *pkt)
 			es.es_StructSize = sizeof(es);
 			es.es_Flags = 0;
 			es.es_Title = (STRPTR)SFH_VERS;
-			es.es_TextFormat = (STRPTR)"sftp-handler needs clib4.library 2.5 or newer.\n"
+			es.es_TextFormat = (STRPTR)"sftp-handler needs clib4.library "
+			                           SFH_STR(CLIB4_VERSION) "." SFH_STR(CLIB4_REVISION) " or newer.\n"
 			                           "OS4Depot: development/library/misc/clib4.lha";
 			es.es_GadgetFormat = (STRPTR)"OK";
 			es.es_Screen = NULL;

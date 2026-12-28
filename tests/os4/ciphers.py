@@ -7,7 +7,7 @@ testserver/cap (sftph-cap, 10.0.2.2:2224). Public domain.
 For each cipher (DOSDriver option CIPHERS=) and server cap (the most bytes
 the server gives per read reply, 0 = no cap) it mounts the build, copies
 test files from SFTP:Cap to RAM: and compares their SHA-256 with the
-originals. Needs clib4.library 2.5 (see run_guest.py).
+originals. Needs clib4.library 2.6 (see run_guest.py).
 """
 import asyncio
 import hashlib

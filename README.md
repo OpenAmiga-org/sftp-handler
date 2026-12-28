@@ -50,7 +50,7 @@ Download: [SFTPHandler on OS4Depot](https://os4depot.net/?function=showfile&file
     testserver/setup.sh            # once: start the test servers
     make test                      # Linux FUSE build, unit and server tests
     tools/build_deps_os4.sh        # libssh2 for clib4 with AmiSSL (build_os4.sh
-                                   # runs it when a patch changed)
+                                   # runs it when a patch or clib4 changed)
     tools/build_os4.sh             # AmigaOS 4 handler and prefs (bumps the version)
     tests/os4/run_guest.py         # functional test in the QEMU guest (MCPd)
     tools/make_lha.sh              # release archive -> dist/SFTPHandler.lha
@@ -62,7 +62,8 @@ puts " beta" after the version string, `make_lha.sh` writes
 Betas never go to OS4Depot.
 
 The OS4 build needs the cross-compiler image
-`walkero/amigagccondocker:os4-gcc15-3.7.0` (GCC 15, SDK 54.25, clib4).
+`walkero/amigagccondocker:os4-gcc15-3.7.0` (GCC 15, SDK 54.25). The clib4
+SDK that `tools/os4_clib4.sh` names (2.6) is used in place of the image's.
 
 ## Design notes
 

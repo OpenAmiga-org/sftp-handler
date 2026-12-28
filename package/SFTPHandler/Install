@@ -31,7 +31,7 @@
 
 (P_CHECK "filesysbox.library" 54 8 "filesysbox"
          "AmigaOS 4.1 Final Edition updates")
-(P_CHECK "clib4.library" 2 5 "clib4"
+(P_CHECK "clib4.library" 2 6 "clib4"
          "OS4Depot development/library/misc/clib4.lha\nor https://github.com/AmigaLabs/clib4/releases")
 (P_CHECK "amisslmaster.library" 5 0 "AmiSSL (needed for SFTP)"
          "OS4Depot library/misc/amissl.lha\nor https://github.com/jens-maus/amissl/releases")

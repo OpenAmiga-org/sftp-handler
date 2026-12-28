@@ -11,8 +11,9 @@ amisslmaster.library; AmiSSL never leaves memory, so reboot first).
 
 Uploads build/os4/sftp-handler, a site list for 10.0.2.2 and a DOSDriver
 to RAM:sftph, mounts SFTP: (CONFIGDIR=RAM:sftph/cfg), runs
-tests/os4/functional.script on both sites. clib4.library 2.5 must be
-loaded in the guest (see the project notes).
+tests/os4/functional.script on both sites. clib4.library 2.6
+(tools/os4_clib4.sh) goes first in LIBS: during the test; if an older
+one is in use, reboot first.
 """
 import asyncio
 import hashlib
@@ -38,7 +39,7 @@ Priority  = 5
 GlobVec   = -1
 Startup   = "CONFIGDIR=RAM:sftph/cfg{extra}"
 """
-CLIB4 = os.path.expanduser("~/build/os4-downloads/clib4-2.5/clib4/clib4.library")
+CLIB4 = os.path.join(ROOT, "build", "deps", "clib4-2.6", "clib4", "clib4.library")
 DATA = {"Docker SFTP": "testserver/sftp-data", "Docker FTP": "testserver/ftp-data"}
 
 
@@ -53,7 +54,7 @@ async def upload(fleet, local, remote):
 
 
 async def setup(fleet, m, mount=True):
-    """clib4 2.5 first in LIBS:, the build mounted as SFTP: (RAM:sftph)."""
+    """clib4 2.6 first in LIBS:, the build mounted as SFTP: (RAM:sftph)."""
     work = os.path.join(ROOT, "build", "guest")
     os.makedirs(work, exist_ok=True)
     big = os.path.join(work, "big5.bin")
@@ -71,7 +72,7 @@ async def setup(fleet, m, mount=True):
         with open(os.path.join(work, name), "w") as f:
             f.write(text)
     await cmd(m, "MakeDir RAM:sftph RAM:sftph/cfg RAM:sftph/libs")
-    # the guest's own clib4.library is older than the one the build needs
+    # the guest's own clib4.library may be older than the one the build needs
     # (it stays first in LIBS: during the test, else it may be flushed)
     await upload(fleet, CLIB4, "RAM:sftph/libs/clib4.library")
     for lib in os.environ.get("SFH_LIBS", "").split():

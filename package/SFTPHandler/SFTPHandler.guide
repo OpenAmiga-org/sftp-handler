@@ -46,7 +46,7 @@ Supported:
 
  - AmigaOS 4.1 Final Edition
  - @{b}filesysbox.library 54.8@{ub} or newer (part of AmigaOS 4.1 FE updates)
- - @{b}clib4.library 2.5@{ub} or newer (not part of AmigaOS)
+ - @{b}clib4.library 2.6@{ub} or newer (not part of AmigaOS)
    OS4Depot: development/library/misc/clib4.lha
    https://github.com/AmigaLabs/clib4/releases
  - @{b}AmiSSL 5@{ub} (5.1 or newer) or @{b}AmiSSL 6@{ub}, for SFTP (not part of AmigaOS)

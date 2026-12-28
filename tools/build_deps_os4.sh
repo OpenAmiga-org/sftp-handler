@@ -5,6 +5,7 @@
 #   build/deps/amissl-sdk/AmiSSL/Developer   (AmiSSL 5 SDK: headers, libssh2)
 #   build/deps/amissl6-sdk/AmiSSL/Developer  (AmiSSL 6 SDK: interface offsets)
 #   build/deps/amissl-clib4/libamisslauto.a
+#   build/deps/clib4-<version>/clib4         (clib4 SDK, tools/os4_clib4.sh)
 #
 # libssh2's configure looks for libssl/libcrypto: empty stand-ins satisfy
 # it, the AmiSSL stubs (libamisslstubs.a) provide the functions. The
@@ -24,6 +25,7 @@ SSH2_SHA256=9954cb54c4f548198a7cbebad248bdc87dd64bd26185708a294b2b50771e3769
 AMISSL_VER=5.27
 AMISSL6_VER=6.1
 LHA="${LHA:-$HOME/linux_archivers/lha/lha}"
+. "$ROOT/tools/os4_clib4.sh"
 
 mkdir -p "$DEPS"
 cd "$DEPS"
@@ -59,7 +61,7 @@ struct AmiSSLIFace *IAmiSSL;
 EOF
 echo "int sftph_dummy;" > amissl-clib4/dummy.c
 
-docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$ROOT":/src -w /src/build/deps "$IMAGE" sh -ec '
+docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$ROOT":/src -w /src/build/deps "${CLIB4_MOUNT[@]}" "$IMAGE" sh -ec '
 	AM=/src/build/deps/amissl-sdk/AmiSSL/Developer
 	ppc-amigaos-gcc -mcrt=clib4 -O2 -c -o amissl-clib4/amisslauto.o amissl-clib4/amisslauto.c
 	ppc-amigaos-ar rcs amissl-clib4/libamisslauto.a amissl-clib4/amisslauto.o
@@ -86,4 +88,6 @@ mkdir -p "$SSH2_PREFIX/include"
 cp "libssh2-$SSH2_VER"/include/*.h "$SSH2_PREFIX/include/"
 mkdir -p licenses
 cp "libssh2-$SSH2_VER/COPYING" licenses/libssh2-COPYING
+# tools/build_os4.sh rebuilds libssh2 when this is another version
+echo "$CLIB4_VER" > "$SSH2_PREFIX/clib4-version"
 ls -la "$SSH2_PREFIX/lib/libssh2.a"

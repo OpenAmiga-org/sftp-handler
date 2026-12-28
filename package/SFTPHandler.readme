@@ -8,7 +8,7 @@ email:
 url: http://openamiga.org/?function=gitproject&name=sftp-handler
 category: driver/handler
 replaces:
-requirements: clib4.library 2.5, filesysbox.library 54.8, AmiSSL 5.1+ or 6 (SFTP)
+requirements: clib4.library 2.6, filesysbox.library 54.8, AmiSSL 5.1+ or 6 (SFTP)
 license: Public domain
 minosversion: 4.1
 texttype: Markdown
@@ -47,7 +47,7 @@ The source code, test versions and bug reports are at
 
 Not included, get them from OS4Depot:
 
-- clib4.library 2.5 or newer: `development/library/misc/clib4.lha`
+- clib4.library 2.6 or newer: `development/library/misc/clib4.lha`
 - AmiSSL 5 (5.1 or newer) or AmiSSL 6 (for SFTP):
   `library/misc/amissl.lha`
 - filesysbox.library 54.8 or newer (AmigaOS 4.1 Final Edition updates)
