@@ -76,6 +76,19 @@ Expat (MIT licence); see `Third-party.txt`.
 
 ## History
 
+### 0.16 (01.01.2027)
+
+- Needs clib4.library 2.6 or newer (0.15 needed 2.5): install it before
+  this version.
+- The boot no longer stops at "Please insert volume RANDOM:" when SFTP: is
+  in `DEVS:DOSDrivers` and is mounted before RANDOM:.
+- When the connection is lost while a file is being saved, the message that
+  the file may be incomplete on the server now always comes. Sometimes it
+  was left out.
+- Faster SFTP with AES ciphers: uploads are encrypted in bigger pieces
+  instead of 16 bytes at a time, and where AES is fast the handler asks the
+  server for AES-GCM first. The option CIPHERS still overrides this.
+
 ### 0.15 (18.11.2026)
 
 - Faster SFTP downloads: each read request asks for 255 KB instead of 30000

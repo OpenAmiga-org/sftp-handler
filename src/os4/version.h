@@ -3,8 +3,8 @@
 #define SFH_VERSION_H
 
 #define SFH_VERSION  0
-#define SFH_REVISION 15
-#define SFH_DATE     "18.11.2026"
+#define SFH_REVISION 16
+#define SFH_DATE     "1.1.2027"
 
 #define SFH_STR2(x) #x
 #define SFH_STR(x)  SFH_STR2(x)

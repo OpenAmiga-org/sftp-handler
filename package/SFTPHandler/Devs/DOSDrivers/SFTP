@@ -1,8 +1,9 @@
 /* sftp-handler DOSDriver: device SFTP:, see SFTPHandler.guide.
  * The sites are set up with SYS:Prefs/sftphprefs.
  * Startup options (all optional): VOLUME=name CACHETIME=seconds
- * IDLETIME=seconds TIMEOUT=seconds TEMPDIR=drawer KEEPDIR=drawer
- * NOICONS READONLY CHARSET=name DEBUG */
+ * IDLETIME=seconds CODEIDLETIME=seconds CIPHERS=list TIMEOUT=seconds
+ * TEMPDIR=drawer KEEPDIR=drawer CONFIGDIR=drawer NOICONS READONLY
+ * CHARSET=name DEBUG */
 Handler   = L:sftp-handler
 StackSize = 262144
 Priority  = 5

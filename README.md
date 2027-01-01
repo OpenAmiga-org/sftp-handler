@@ -111,10 +111,20 @@ SDK that `tools/os4_clib4.sh` names (2.6) is used in place of the image's.
   `libssh2_sftp_set_read_size()`: the handler asks for 255 KB per request
   (OpenSSH's maximum); a server that gives less makes the handle ask for
   less (learned only when the file goes on, so a short reply at the end of
-  a file does not shrink it). Tests: `t_sftp_ciphers` (every cipher
+  a file does not shrink it); 0003 does for sending what 0001 does for
+  receiving: the middle of a packet is encrypted in one call.
+  Tests: `t_sftp_ciphers` (every cipher
   family) and `t_sftp_short_reads` (testserver/cap: OpenSSH behind a proxy
   that cuts read requests to a cap) on Linux, `tests/os4/ciphers.py` in the
   guest. DOSDriver option `CIPHERS` / `--ciphers` picks the ciphers.
+- Cipher choice: without `CIPHERS` the first SFTP connection times
+  AES-256-GCM once (1 MB). Under 5 ms (AES done by hardware or by an
+  emulator's host) the two AES-GCM ciphers go to the front of libssh2's
+  list; otherwise chacha20-poly1305 stays first. Every cipher is still
+  offered, for old servers (`t_sftp_old_server_ciphers`).
+- The site list is read when SFTP: is mounted, which can be before
+  RANDOM: is. Expat's random hash salt would read RANDOM: and stop the
+  boot at "Please insert volume RANDOM:", so `config.c` sets a fixed salt.
 - Two-factor logins (SFTP): keyboard-interactive questions that are not the
   password go to `remote_env.ask` (a requester). libssh2 1.11 reports the
   first of two login steps (OpenSSH AuthenticationMethods) as a failure and
@@ -144,6 +154,11 @@ SDK that `tools/os4_clib4.sh` names (2.6) is used in place of the image's.
 ## Changelog
 
 <!-- changelog start: made by tools/update_readme.py from package/SFTPHandler.readme -->
+- **0.16** (2027-01-01):
+  - Needs clib4.library 2.6 or newer (0.15 needed 2.5): install it before this version.
+  - The boot no longer stops at "Please insert volume RANDOM:" when SFTP: is in `DEVS:DOSDrivers` and is mounted before RANDOM:.
+  - When the connection is lost while a file is being saved, the message that the file may be incomplete on the server now always comes. Sometimes it was left out.
+  - Faster SFTP with AES ciphers: uploads are encrypted in bigger pieces instead of 16 bytes at a time, and where AES is fast the handler asks the server for AES-GCM first. The option CIPHERS still overrides this.
 - **0.15** (2026-11-18): Faster SFTP downloads: each read request asks for 255 KB instead of 30000 bytes, and with AES ciphers (servers without chacha20-poly1305) a packet is decrypted in one go instead of 16 bytes at a time (about 2.7 times as fast). Servers that give less than asked for in one read reply work now. New DOSDriver option CIPHERS.
 - **0.14** (2026-11-18): FTP: big folders on ZitaFTP Server no longer end in "No disk present", and open much faster. Workbench reads only the start of each file; ZitaFTP often sent no reply for such a cut download (the handler waited 5 seconds and logged in again) and sometimes one reply too many (the replies got out of step). Cut downloads now end with ABOR, and late replies are dropped.
 - **0.13** (2026-11-18): Clearer messages instead of "Error -1": a server that refuses to save a file gives "file is write protected" (also when the file is opened or saved), "file too large" gives "disk is full".

@@ -168,7 +168,7 @@ The DOSDriver (DEVS:DOSDrivers/SFTP) can have a Startup line, for example
 @{b}CACHETIME=seconds@{ub}   how long a folder listing from a server is used before it is fetched again (default 5).
 @{b}IDLETIME=seconds@{ub}    a connection unused this long is closed (default 300). It is made again when needed.
 @{b}CODEIDLETIME=seconds@{ub} the same for a connection whose login needed a code (default 0: it is kept open). See @{"Two-factor logins" link TwoFactor}.
-@{b}CIPHERS=list@{ub}        SFTP: the ciphers to offer, in this order, separated by commas, for example CIPHERS=aes128-ctr,chacha20-poly1305@openssh.com. Normally not needed: without it the server picks from all, usually chacha20-poly1305, which is also the fastest on Amiga processors. DEBUG shows which cipher a connection uses.
+@{b}CIPHERS=list@{ub}        SFTP: the ciphers to offer, in this order, separated by commas, for example CIPHERS=aes128-ctr,chacha20-poly1305@openssh.com. Normally not needed: without it all ciphers are offered, chacha20-poly1305 first, which is the fastest on Amiga processors; where AES is fast (measured at the first SFTP connection) AES-GCM comes first. DEBUG shows which cipher a connection uses.
 @{b}TIMEOUT=seconds@{ub}     how long to wait for a server's answer (default 60).
 @{b}TEMPDIR=drawer@{ub}      where FTP uploads are put together (default T:). See @{"Limits" link Limits}.
 @{b}KEEPDIR=drawer@{ub}      where a file is kept when its upload failed (default: TEMPDIR).
@@ -244,6 +244,13 @@ sites.xml is plain XML (UTF-8):
 
 @node History "History"
 @{b}History@{ub}
+
+@{b}0.16 (01.01.2027)@{ub}
+ - Needs @{b}clib4.library 2.6@{ub} or newer (0.15 needed 2.5): install it before this version.
+ - The boot no longer stops at "Please insert volume RANDOM:" when SFTP: is in DEVS:DOSDrivers and is mounted before RANDOM:.
+ - When the connection is lost while a file is being saved, the message that the file may be incomplete on the server now always comes. Sometimes it was left out.
+ - SFTP with AES ciphers: uploads are faster, as the data of a packet is now encrypted in one go instead of 16 bytes at a time.
+ - Where AES is fast, the handler asks the server for AES-GCM first. It measures this once, at the first SFTP connection. All other ciphers are still offered, and CIPHERS still overrides this.
 
 @{b}0.15 (18.11.2026)@{ub}
  - SFTP downloads are faster: one read request asks for 255 KB instead of 30000 bytes, so far fewer requests have to be encrypted and sent (in the test system 14.2-14.6 instead of 9.6-13.1 MB/s).
