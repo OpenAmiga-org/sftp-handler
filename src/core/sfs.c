@@ -1747,6 +1747,9 @@ int sfs_flush(sfs *fs, sfs_file *f)
 	if (f->h != NULL && f->hmode != RO_READ && f->s->r != NULL && f->s->r->ops->fflush != NULL) {
 		int rc = f->s->r->ops->fflush(f->s->r, f->h);
 
+		/* the collected data is gone: sfs_release tells the user */
+		if (rc != 0)
+			f->lost = 1;
 		if (rc == -ENOTCONN) {
 			drop_remote(fs, f->s);
 			return -EIO;
