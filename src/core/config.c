@@ -270,6 +270,12 @@ static int parse_file(const char *file, struct parse *ps, char *err, size_t errl
 		free(buf);
 		return -ENOMEM;
 	}
+	/* A fixed hash salt (any number but 0): expat takes a random one else,
+	 * which clib4 reads from RANDOM:. The handler reads this file when it is
+	 * mounted, during the boot perhaps before RANDOM: is, and DOS then stops
+	 * the boot with a requester for it. The salt only guards against names
+	 * made up to collide, and this is the user's own file. */
+	XML_SetHashSalt(ps->xp, 0x53465448UL);
 	XML_SetUserData(ps->xp, ps);
 	XML_SetElementHandler(ps->xp, on_start, on_end);
 	rc = 0;
